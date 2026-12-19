@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "package": "shiruu.easycorpse.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "CorpseEntityMixin",
+    "CorpseAgeAccess",
+    "CorpseGuiMixin",
+    "CorpseInventoryMixin"
+  ],
+  "client": [
+    "client.CorpseRendererMixin",
+    "client.CorpseInventoryScreenMixin",
+    "client.PlayerSkinMixin",
+    "client.DummyPlayerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

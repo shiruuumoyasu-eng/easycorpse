@@ -1,0 +1,76 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.141'
+}
+
+group = mod_group_id
+version = mod_version
+base { archivesName = "easycorpse-neoforge-${minecraft_version}" }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+repositories {
+    maven {
+        name = 'Modrinth'
+        url = 'https://api.modrinth.com/maven'
+        content {
+            includeModule('maven.modrinth', 'corpse')
+        }
+    }
+}
+
+neoForge {
+    version = neo_version
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+    }
+    mods {
+        easycorpse { sourceSet sourceSets.main }
+    }
+}
+
+dependencies {
+    implementation "maven.modrinth:corpse:${corpse_version}"
+}
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+java.withSourcesJar()
+
+def metadata = ['mod_id', 'mod_name', 'mod_version', 'mod_authors', 'mod_license',
+    'mod_description', 'loader_version_range', 'minecraft_version_range',
+    'neo_version_range', 'corpse_version_range'].collectEntries {
+    [(it): project.property(it)]
+}
+tasks.named('processResources') {
+    inputs.properties(metadata)
+    filesMatching('META-INF/neoforge.mods.toml') { expand(metadata) }
+}
+tasks.named('jar') { from('LICENSE') }
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+tasks.register('sourceArchive', Zip) {
+    archiveFileName = "easycorpse-${mod_version}-source.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from(projectDir) {
+        include 'src/**', 'gradle/**', 'gradlew', 'gradlew.bat', '*.gradle',
+            'gradle.properties', 'LICENSE', 'README.md',
+            '.gitignore', '.gitattributes'
+    }
+}
+tasks.register('verifyTranslations') {
+    inputs.dir('src/main/resources/assets/easycorpse/lang')
+    doLast {
+        def parser = new groovy.json.JsonSlurper()
+        def english = parser.parse(file('src/main/resources/assets/easycorpse/lang/en_us.json'))
+        def portuguese = parser.parse(file('src/main/resources/assets/easycorpse/lang/pt_br.json'))
+        assert english.keySet() == portuguese.keySet(): 'Translation keys differ'
+        english.each { key, value ->
+            assert value && portuguese[key]: "Empty translation: ${key}"
+            assert (value =~ /%s/).count == (portuguese[key] =~ /%s/).count: "Placeholder mismatch: ${key}"
+        }
+    }
+}
+tasks.named('check') { dependsOn 'verifyTranslations' }
